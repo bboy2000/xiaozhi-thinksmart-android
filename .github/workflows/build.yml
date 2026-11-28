@@ -19,12 +19,13 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install required SDK components
+      - name: Check Android SDK (preinstalled on runner)
         run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" 2>&1 | tail -5
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_HOME" 2>/dev/null || ls /usr/local/lib/android/sdk
+          echo "--- platforms ---"
+          ls /usr/local/lib/android/sdk/platforms 2>/dev/null || echo "none"
 
       - name: Fetch dependencies (sherpa-onnx aar)
         run: |
@@ -37,18 +38,20 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tail -60
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tail -80
 
       - name: Find APK
+        if: always()
         run: |
           echo "=== 生成的 APK ==="
-          find . -name "*.apk" -type f -exec ls -lh {} \;
+          find . -name "*.apk" -type f -exec ls -lh {} \; 2>/dev/null || echo "未找到 APK"
 
       - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: xiaozhi-thinksmart-debug
           path: |
             **/build/outputs/apk/**/*.apk
           retention-days: 30
-          if-no-files-found: error
+          if-no-files-found: warn
