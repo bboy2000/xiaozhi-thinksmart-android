@@ -1,0 +1,54 @@
+name: Build Xiaozhi APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required SDK components
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" 2>&1 | tail -5
+
+      - name: Fetch dependencies (sherpa-onnx aar)
+        run: |
+          chmod +x fetch-dependencies.sh
+          ./fetch-dependencies.sh
+          ls -lh app/libs/
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        run: |
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tail -60
+
+      - name: Find APK
+        run: |
+          echo "=== 生成的 APK ==="
+          find . -name "*.apk" -type f -exec ls -lh {} \;
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi-thinksmart-debug
+          path: |
+            **/build/outputs/apk/**/*.apk
+          retention-days: 30
+          if-no-files-found: error
