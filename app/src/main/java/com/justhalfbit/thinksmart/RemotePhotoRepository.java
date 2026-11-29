@@ -21,7 +21,7 @@ final class RemotePhotoRepository {
   interface Progress {
     void update(long received, long total);
   }
-  static final String DEFAULT_URL = "http://192.168.1.102:8000/api/images/random";
+  static final String DEFAULT_URL = "http://192.168.1.151:16688/kiosk/photo/random";
   static final long TIMEOUT_SECONDS = 120;
   static final long CLEANUP_INTERVAL_HOURS = 6;
   private static RemotePhotoRepository applicationPhotos;
